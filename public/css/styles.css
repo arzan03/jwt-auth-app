@@ -1,0 +1,387 @@
+/* Proxmox-Style Auth App */
+:root {
+  --proxmox-bg-dark: #1a1a1a;
+  --proxmox-bg-darker: #0f0f0f;
+  --proxmox-panel: #2a2a2a;
+  --proxmox-panel-light: #3a3a3a;
+  --proxmox-blue: #3892d3;
+  --proxmox-blue-hover: #4ba3e3;
+  --proxmox-blue-dark: #2973a7;
+  --proxmox-text: #ffffff;
+  --proxmox-text-muted: #cccccc;
+  --proxmox-text-light: #999999;
+  --proxmox-border: #444444;
+  --proxmox-border-light: #666666;
+  --proxmox-success: #5cb85c;
+  --proxmox-error: #d9534f;
+  --proxmox-warning: #f0ad4e;
+  --proxmox-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  --proxmox-shadow-heavy: 0 4px 8px rgba(0,0,0,0.7);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  background: var(--proxmox-bg-dark);
+  background-image: 
+    radial-gradient(circle at 20% 50%, rgba(56, 146, 211, 0.03) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgba(56, 146, 211, 0.02) 0%, transparent 50%);
+  min-height: 100vh;
+  color: var(--proxmox-text);
+  line-height: 1.5;
+}
+
+.container {
+  max-width: 400px;
+  margin: 0 auto;
+  padding: 20px;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-card {
+  background: var(--proxmox-panel);
+  padding: 40px 35px;
+  border: 1px solid var(--proxmox-border);
+  border-radius: 4px;
+  box-shadow: var(--proxmox-shadow-heavy);
+  width: 100%;
+  text-align: center;
+  position: relative;
+}
+
+.auth-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--proxmox-blue), var(--proxmox-blue-hover));
+  border-radius: 4px 4px 0 0;
+}
+
+.logo {
+  width: 80px;
+  height: 80px;
+  background: linear-gradient(135deg, var(--proxmox-blue), var(--proxmox-blue-dark));
+  border: 1px solid var(--proxmox-border);
+  border-radius: 6px;
+  margin: 0 auto 25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  color: var(--proxmox-text);
+  font-weight: 600;
+  box-shadow: var(--proxmox-shadow);
+  position: relative;
+}
+
+.logo::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05));
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.auth-title {
+  font-size: 24px;
+  font-weight: 400;
+  margin-bottom: 12px;
+  color: var(--proxmox-text);
+  letter-spacing: 0.3px;
+}
+
+.auth-subtitle {
+  color: var(--proxmox-text-light);
+  margin-bottom: 35px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.google-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 12px 24px;
+  background: var(--proxmox-blue);
+  color: var(--proxmox-text);
+  text-decoration: none;
+  border: 1px solid var(--proxmox-blue-dark);
+  border-radius: 3px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  margin: 8px 0;
+  box-shadow: var(--proxmox-shadow);
+  position: relative;
+  overflow: hidden;
+}
+
+.google-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+  transition: left 0.5s;
+}
+
+.google-btn:hover {
+  background: var(--proxmox-blue-hover);
+  border-color: var(--proxmox-blue);
+  box-shadow: 0 2px 6px rgba(56, 146, 211, 0.3);
+}
+
+.google-btn:hover::before {
+  left: 100%;
+}
+
+.google-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+}
+
+.google-btn svg {
+  width: 18px;
+  height: 18px;
+  margin-right: 10px;
+}
+
+.btn-secondary {
+  background: var(--proxmox-panel-light);
+  color: var(--proxmox-text-muted);
+  border-color: var(--proxmox-border);
+}
+
+.btn-secondary:hover {
+  background: #4a4a4a;
+  border-color: var(--proxmox-border-light);
+  box-shadow: var(--proxmox-shadow);
+}
+
+.btn-danger {
+  background: var(--proxmox-error);
+  border-color: #c9302c;
+}
+
+.btn-danger:hover {
+  background: #c9302c;
+  border-color: #ac2925;
+  box-shadow: 0 2px 6px rgba(217, 83, 79, 0.3);
+}
+
+.user-info {
+  background: var(--proxmox-bg-darker);
+  padding: 20px;
+  border: 1px solid var(--proxmox-border);
+  border-radius: 4px;
+  margin: 25px 0;
+  text-align: left;
+}
+
+.user-avatar {
+  width: 70px;
+  height: 70px;
+  border-radius: 4px;
+  margin: 0 auto 20px;
+  display: block;
+  border: 1px solid var(--proxmox-border);
+  box-shadow: var(--proxmox-shadow);
+}
+
+.user-name {
+  font-size: 20px;
+  font-weight: 500;
+  margin-bottom: 6px;
+  text-align: center;
+  color: var(--proxmox-text);
+}
+
+.user-email {
+  color: var(--proxmox-text-light);
+  text-align: center;
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+
+.info-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--proxmox-border);
+}
+
+.info-item:last-child {
+  border-bottom: none;
+}
+
+.info-label {
+  font-weight: 500;
+  color: var(--proxmox-text-muted);
+  font-size: 13px;
+}
+
+.info-value {
+  color: var(--proxmox-text-light);
+  font-family: 'Courier New', monospace;
+  word-break: break-all;
+  font-size: 12px;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.status-success {
+  background: rgba(92, 184, 92, 0.2);
+  color: var(--proxmox-success);
+  border: 1px solid rgba(92, 184, 92, 0.3);
+}
+
+.status-error {
+  background: rgba(217, 83, 79, 0.2);
+  color: var(--proxmox-error);
+  border: 1px solid rgba(217, 83, 79, 0.3);
+}
+
+.error-message {
+  background: rgba(217, 83, 79, 0.1);
+  color: var(--proxmox-error);
+  padding: 12px 16px;
+  border: 1px solid rgba(217, 83, 79, 0.3);
+  border-left: 4px solid var(--proxmox-error);
+  border-radius: 4px;
+  margin: 20px 0;
+  font-size: 13px;
+  text-align: left;
+}
+
+.loading {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top: 2px solid var(--proxmox-text);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-right: 8px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.btn-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+/* Proxmox-style scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--proxmox-bg-dark);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--proxmox-border);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--proxmox-border-light);
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 480px) {
+  .container {
+    padding: 15px 10px;
+  }
+  
+  .auth-card {
+    padding: 30px 25px;
+  }
+  
+  .auth-title {
+    font-size: 20px;
+  }
+  
+  .logo {
+    width: 70px;
+    height: 70px;
+    font-size: 24px;
+  }
+}
+
+/* Animation for smooth transitions */
+.fade-in {
+  animation: fadeIn 0.4s ease-out;
+}
+
+@keyframes fadeIn {
+  from { 
+    opacity: 0; 
+    transform: translateY(15px);
+  }
+  to { 
+    opacity: 1; 
+    transform: translateY(0);
+  }
+}
+
+/* Proxmox-style focus */
+.google-btn:focus {
+  outline: 2px solid var(--proxmox-blue);
+  outline-offset: 2px;
+}
+
+/* Selection styling */
+::selection {
+  background: var(--proxmox-blue);
+  color: var(--proxmox-text);
+}
+
+/* Additional Proxmox branding elements */
+body::after {
+  content: '';
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 40px;
+  height: 40px;
+  background: var(--proxmox-panel);
+  border: 1px solid var(--proxmox-border);
+  border-radius: 4px;
+  opacity: 0.1;
+  pointer-events: none;
+}

@@ -1,0 +1,34 @@
+{
+  "name": "auth_app",
+  "version": "1.0.0",
+  "description": "Google SSO authentication app with JWT and nginx integration",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js"
+  },
+  "dependencies": {
+    "compression": "^1.8.1",
+    "cookie-parser": "^1.4.6",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-session": "^1.17.3",
+    "helmet": "^7.2.0",
+    "jsonwebtoken": "^9.0.2",
+    "passport": "^0.6.0",
+    "passport-google-oauth20": "^2.0.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "keywords": [
+    "auth",
+    "google",
+    "sso",
+    "jwt",
+    "nginx"
+  ],
+  "author": "",
+  "license": "MIT"
+}
