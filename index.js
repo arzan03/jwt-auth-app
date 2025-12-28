@@ -81,41 +81,33 @@ passport.use(new GoogleStrategy({
 }, async (accessToken, refreshToken, profile, done) => {
   try {
     const email = profile.emails[0].value;
-    const domain = email.split('@')[1];
     
-    // Get allowed users and domains from environment variables
-    const allowedUsers = process.env.ALLOWED_USERS?.split(',').map(u => u.trim()) || [];
-    const allowedDomains = process.env.ALLOWED_DOMAINS?.split(',').map(d => d.trim()) || [];
+    // Check if user is in admin or restricted email lists
+    const roleAndScope = getUserRoleAndScope(email);
     
-    // Check if user is explicitly allowed
-    if (allowedUsers.includes(email)) {
-      const user = {
-        id: profile.id,
-        name: profile.displayName,
-        email: email,
-        photo: profile.photos[0].value
-      };
-      return done(null, user);
+    if (!roleAndScope) {
+      // User not in any allow-list
+      if (process.env.NODE_ENV === 'development') {
+        console.warn(`🚫 Unauthorized access attempt: ${email} - not in ADMIN_EMAILS or USER_EMAILS`);
+      }
+      return done(new Error(`Access denied: User ${email} is not authorized to access this application`), null);
     }
     
-    // Check if domain is allowed
-    if (allowedDomains.includes(domain)) {
-      const user = {
-        id: profile.id,
-        name: profile.displayName,
-        email: email,
-        photo: profile.photos[0].value
-      };
-      return done(null, user);
-    }
+    // User is authorized
+    const user = {
+      id: profile.id,
+      name: profile.displayName,
+      email: email,
+      photo: profile.photos[0].value,
+      role: roleAndScope.role,
+      scope: roleAndScope.scope
+    };
     
-    // Log unauthorized access attempt (only in development)
     if (process.env.NODE_ENV === 'development') {
-      console.warn(`🚫 Unauthorized access attempt: ${email} (domain: ${domain})`);
+      console.log(`✅ Authorized login: ${email} - role: ${user.role}, scope: ${user.scope.join(', ')}`);
     }
     
-    // Reject unauthorized users
-    return done(new Error(`Access denied: User ${email} is not authorized to access this application`), null);
+    return done(null, user);
     
   } catch (error) {
     return done(error, null);
@@ -131,20 +123,49 @@ passport.deserializeUser((user, done) => {
   done(null, user);
 });
 
+// Utility function to determine user role and scope based on email
+const getUserRoleAndScope = (email) => {
+  const adminEmails = process.env.ADMIN_EMAILS?.split(',').map(e => e.trim()) || [];
+  const userEmails = process.env.USER_EMAILS?.split(',').map(e => e.trim()) || [];
+  
+  if (adminEmails.includes(email)) {
+    return { role: 'admin', scope: ['global'] };
+  }
+  
+  if (userEmails.includes(email)) {
+    return { role: 'user', scope: ['pve'] };
+  }
+  
+  return null; // User not authorized
+};
+
 // Utility function to generate JWT
-const generateJWT = (user) => {
-  return jwt.sign({
-    id: user.id,
+const generateJWT = (user, returnUrl = null) => {
+  const { role, scope } = getUserRoleAndScope(user.email);
+  
+  const payload = {
+    email: user.email,
+    role: role,
+    scope: scope,
+    iss: process.env.JWT_ISSUER || 'jwt-auth-app',
     name: user.name,
-    email: user.email
-  }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRES_IN
+    id: user.id
+  };
+  
+  // Include returnUrl in JWT if provided
+  if (returnUrl) {
+    payload.returnUrl = returnUrl;
+  }
+  
+  return jwt.sign(payload, process.env.JWT_SECRET, {
+    expiresIn: '4h' // 4 hours as specified
   });
 };
 
 // Utility function to render the main page
 const renderMainPage = (user = null, returnUrl = null, error = null) => {
   const loginUrl = returnUrl ? `/auth/google?returnUrl=${encodeURIComponent(returnUrl)}` : '/auth/google';
+  const returnUrlDisplay = returnUrl && returnUrl !== '/' ? returnUrl : null;
   
   return `
     <!DOCTYPE html>
@@ -162,15 +183,32 @@ const renderMainPage = (user = null, returnUrl = null, error = null) => {
           
           ${error ? `<div class="error-message"><strong>Error:</strong> ${error}</div>` : ''}
           
+          ${returnUrlDisplay ? `<div class="info-banner">After login, you'll be redirected to: <strong>${returnUrlDisplay}</strong></div>` : ''}
+          
           ${user ? `
             <h1 class="auth-title">Authentication Successful</h1>
             <p class="auth-subtitle">Session established successfully</p>
+            
+            ${returnUrlDisplay ? `
+              <div class="return-url-info">
+                <p>You can now access:</p>
+                <a href="${returnUrl}" class="return-url-link">${returnUrlDisplay}</a>
+              </div>
+            ` : ''}
             
             <img src="${user.photo || ''}" alt="User Avatar" class="user-avatar" onerror="this.style.display='none'" style="${user.photo ? '' : 'display:none'}">
             <div class="user-name">${user.name}</div>
             <div class="user-email">${user.email}</div>
             
             <div class="user-info">
+              <div class="info-item">
+                <span class="info-label">Role</span>
+                <span class="status-badge ${user.role === 'admin' ? 'status-success' : 'status-warning'}">${user.role}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">Scope</span>
+                <span class="info-value">${user.scope ? user.scope.join(', ') : 'N/A'}</span>
+              </div>
               <div class="info-item">
                 <span class="info-label">Status</span>
                 <span class="status-badge status-success">● Online</span>
@@ -213,13 +251,17 @@ const renderMainPage = (user = null, returnUrl = null, error = null) => {
 // Home route - shows login status
 app.get('/', (req, res) => {
   const token = req.cookies[process.env.JWT_COOKIE_NAME];
-  const returnUrl = req.query.returnUrl || req.query.return_url;
+  let returnUrl = req.query.returnUrl || req.query.return_url;
   const error = req.query.error;
   let user = null;
   
   if (token) {
     try {
       user = jwt.verify(token, process.env.JWT_SECRET);
+      // Use returnUrl from JWT if not provided in query and user is authenticated
+      if (!returnUrl && user && user.returnUrl) {
+        returnUrl = user.returnUrl;
+      }
     } catch (error) {
       // Clear invalid token
       res.clearCookie(process.env.JWT_COOKIE_NAME, {
@@ -277,18 +319,6 @@ app.get('/auth/google/callback', (req, res, next) => {
       }
       
       try {
-        // Generate JWT token
-        const token = generateJWT(user);
-        
-        // Set JWT in HTTP-only cookie
-        res.cookie(process.env.JWT_COOKIE_NAME, token, {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
-          sameSite: 'lax',
-          maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-          domain: process.env.COOKIE_DOMAIN
-        });
-
         // Get return URL from session or state parameter or default to home
         let returnUrl = req.session.returnUrl;
         
@@ -300,6 +330,18 @@ app.get('/auth/google/callback', (req, res, next) => {
             // Ignore decode errors
           }
         }
+        
+        // Generate JWT token with returnUrl embedded
+        const token = generateJWT(user, returnUrl);
+        
+        // Set JWT in HTTP-only cookie
+        res.cookie(process.env.JWT_COOKIE_NAME, token, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+          maxAge: 4 * 60 * 60 * 1000, // 4 hours to match JWT expiry
+          domain: process.env.COOKIE_DOMAIN
+        });
         
         // Final fallback
         returnUrl = returnUrl || '/';

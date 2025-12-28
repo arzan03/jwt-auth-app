@@ -33,6 +33,28 @@ A production-ready Google OAuth authentication service with JWT tokens and Proxm
 
 ## Configuration
 
+### JWT Structure
+
+The JWT tokens contain:
+- **email**: User's email address
+- **role**: Either "admin" or "user"
+- **scope**: Array - ["global"] for admin, ["pve"] for user
+- **iss**: Issuer identifier
+- **exp**: Expiry (4 hours from issuance)
+- **name**, **id**: User identification
+
+### Role & Access Rules
+
+- **Admin users**:
+  - role = "admin"
+  - scope = ["global"]
+  - Intended access: *.w453y.xyz
+
+- **Regular users**:
+  - role = "user"
+  - scope = ["pve"]
+  - Intended access: ONLY pve.w453y.xyz
+
 ### Required Environment Variables
 
 ```bash
@@ -43,11 +65,17 @@ GOOGLE_CALLBACK_URL=https://auth.example.com/auth/google/callback
 
 # JWT & Security
 JWT_SECRET=your-super-secret-key
+JWT_ISSUER=jwt-auth-app
 SESSION_SECRET=your-session-secret
 
-# Access Control
-ALLOWED_USERS=user@example.com,admin@example.com
-ALLOWED_DOMAINS=example.com,company.com
+# Email Allow-Lists (comma-separated, no spaces)
+# Admin users get role=admin, scope=[global]
+ADMIN_EMAILS=admin1@gmail.com,admin2@nitk.edu.in
+
+# Regular users get role=user, scope=[pve]
+USER_EMAILS=user1@gmail.com,user2@gmail.com
+
+# NOTE: Users not in either list will be DENIED access
 ```
 
 ## Docker

@@ -5,8 +5,33 @@ class AuthApp {
   }
 
   init() {
+    this.preserveReturnUrl();
     this.setupEventListeners();
     this.addAnimations();
+  }
+
+  // Preserve return_url across page refreshes using sessionStorage
+  preserveReturnUrl() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const returnUrl = urlParams.get('returnUrl') || urlParams.get('return_url');
+    
+    // Store in sessionStorage if present
+    if (returnUrl) {
+      sessionStorage.setItem('auth_return_url', returnUrl);
+    }
+    
+    // If not in URL but exists in storage, add it to login links
+    const storedReturnUrl = sessionStorage.getItem('auth_return_url');
+    if (storedReturnUrl && !returnUrl) {
+      const loginBtns = document.querySelectorAll('.google-btn[href*="/auth/google"]');
+      loginBtns.forEach(btn => {
+        const href = btn.getAttribute('href');
+        if (!href.includes('returnUrl') && !href.includes('return_url')) {
+          const separator = href.includes('?') ? '&' : '?';
+          btn.setAttribute('href', `${href}${separator}returnUrl=${encodeURIComponent(storedReturnUrl)}`);
+        }
+      });
+    }
   }
 
   setupEventListeners() {
